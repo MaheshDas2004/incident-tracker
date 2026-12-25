@@ -2,11 +2,24 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const cookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 24 * 60 * 60 * 1000
+};
+
 const sign = (user) => jwt.sign(
     { id: user._id, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: '1d' }
 );
+
+// Set the session cookie and return no token to the browser's JavaScript.
+const sendAuthCookie = (res, user, status = 200) => {
+    res.cookie('token', sign(user), cookieOptions);
+    return res.status(status).json({ message: 'Authenticated' });
+};
 
 exports.register = async (req, res) => {
     const { name, email, password } = req.body || {};
@@ -18,7 +31,7 @@ exports.register = async (req, res) => {
     }
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({ name, email, passwordHash });
-    res.status(201).json({ token: sign(user) });
+    sendAuthCookie(res, user, 201);
 };
 
 exports.login = async (req, res) => {
@@ -32,5 +45,16 @@ exports.login = async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
         return res.status(401).json({ message: 'Invalid email or password' });
     }
-    res.json({ token: sign(user) });
+    sendAuthCookie(res, user);
+};
+
+// Expire the session cookie using the same scope and security attributes.
+exports.logout = (req, res) => {
+    res.clearCookie('token', cookieOptions);
+    res.json({ message: 'Logged out' });
+};
+
+// Return the identity and role already verified from the session cookie.
+exports.me = (req, res) => {
+    res.json({ id: req.user.id, role: req.user.role });
 };

@@ -9,3 +9,11 @@ incident was already "investigating".
 **Outcome:** APIs working and merged into main.
 ![alt text](image.png)
 ![alt text](image-1.png)
+
+## 2. Cookie authentication
+**Task:** Move JWT from Bearer header to httpOnly cookie.
+**How Code0 helped:** Proposed a plan and made the changes.
+**What I verified:** Rejected a repeated old plan, reviewed the new one, and tested login, /me, incidents and logout in Postman.
+**Outcome:** Cookie auth working.
+![alt text](image-2.png)
+![alt text](image-3.png)
