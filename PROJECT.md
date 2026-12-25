@@ -25,10 +25,11 @@ service, live updates (Socket.io), postmortem report
 - Register and login
 - Incident APIs (create, list, details, comments,
   status updates, past fixes)
+- Cookie authentication (JWT in httpOnly cookie)
 
 ## Auth
-Current: JWT sent as a Bearer header.
-Next change: move JWT to an httpOnly cookie.
+JWT is stored in an httpOnly cookie. The API provides login,
+registration, logout, and current-user endpoints.
 
 ## Next
 React screens: login, incident list, new incident,
