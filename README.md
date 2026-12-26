@@ -50,11 +50,24 @@ cd server && npm run dev
 cd client && npm run dev
 ```
 
-Open <http://localhost:5173> and register. To get an engineer account, run this in `server`:
+Open <http://localhost:5173> and register. **Every account created through the sign-up form is a reporter.** The form does not allow users to choose the engineer role; this prevents anyone from granting themselves engineer permissions. To create or promote an engineer, use the `make-engineer.js` script from the `server` directory:
 
 ```bash
 node scripts/make-engineer.js <email> <password> <name>
 ```
+
+For a new engineer account, provide a password of at least 6 characters and a name. For an existing account, the script promotes it and leaves its password unchanged. Sign in again after promotion so the new engineer role takes effect.
+
+The project has four server-side scripts/entry points:
+
+| File | What it does |
+|---|---|
+| `server.js` | Starts the application server, connects to MongoDB, and initializes Socket.io. Run it through `npm run dev` during development or `npm start` for a normal start. |
+| `scripts/make-engineer.js` | Creates an engineer account or promotes an existing account to engineer. |
+| `scripts/reporter-seed.js` | Inserts 8 sample incidents in the `open` state, created by the specified existing reporter. |
+| `scripts/engineer-seed.js` | Inserts 12 sample incidents with mixed `open`, `investigating`, and `resolved` states, created and, where applicable, assigned to the specified existing engineer. |
+
+Seed scripts only add sample incidents; they do not create user accounts. Register a reporter in the app first, or create/promote an engineer with `make-engineer.js`. See [Engineer accounts and seed data](#engineer-accounts-and-seed-data) for seed commands and the disposable-database warning.
 
 ## AI development experience (Code0)
 
