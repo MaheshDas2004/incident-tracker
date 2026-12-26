@@ -61,6 +61,7 @@ exports.getById = async (req, res) => {
 
     const incident = await Incident.findById(req.params.id);
     if (!incident) return res.status(404).json({ message: 'Incident not found' });
+    await incident.populate('assignee', 'name');
 
     const relatedIncidents = await Incident.find({
         service: incident.service,
@@ -106,6 +107,10 @@ exports.updateStatus = async (req, res) => {
     const incident = await Incident.findById(req.params.id);
     if (!incident) return res.status(404).json({ message: 'Incident not found' });
 
+    if (incident.assignee && incident.assignee.toString() !== req.user.id) {
+        return res.status(403).json({ message: 'Only the assignee can change status' });
+    }
+
     const nextStatus = incident.status === 'open' ? 'investigating'
         : incident.status === 'investigating' ? 'resolved' : null;
     if (status !== nextStatus) {
@@ -113,6 +118,7 @@ exports.updateStatus = async (req, res) => {
     }
 
     incident.status = status;
+    if (!incident.assignee) incident.assignee = req.user.id;
     if (status === 'resolved') {
         incident.resolution = resolution;
         incident.resolvedAt = new Date();
@@ -121,4 +127,22 @@ exports.updateStatus = async (req, res) => {
     await incident.save();
     notify(req.params.id);
     res.json(incident);
+};
+
+exports.assign = async (req, res) => {
+  if (req.user.role !== 'engineer') return res.status(403).json({ message: 'Engineers only' });
+  if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid incident ID' });
+
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) return res.status(404).json({ message: 'Incident not found' });
+  if (incident.status === 'resolved') return res.status(400).json({ message: 'Already resolved' });
+
+    if (incident.assignee) {
+    return res.status(409).json({ message: 'Incident already assigned' });
+  }
+  incident.assignee = req.user.id;
+  incident.timeline.push({ message: 'Took ownership', author: req.user.id });
+  await incident.save();
+  notify(req.params.id);
+  res.json(incident);
 };

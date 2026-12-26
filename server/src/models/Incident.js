@@ -16,5 +16,6 @@ module.exports = model('Incident', new Schema({
     resolution: String,
     resolvedAt: Date,
     createdBy: userRef,
+    assignee: { type: Schema.Types.ObjectId, ref: 'User' },
     timeline: [entry]
 }, { timestamps: true }));

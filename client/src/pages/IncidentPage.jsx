@@ -35,15 +35,28 @@ export default function IncidentPage({ user }) {
     socket.on('changed', load);
     return () => socket.disconnect();
     }, [id]);
-  if (!data) return <p className="empty-state">{error || 'Loading...'}</p>;
-  const { incident: item, relatedIncidents } = data;
-  const engineer = user.role === 'engineer';
+
+    if (!data) return <p className="empty-state">{error || 'Loading...'}</p>;
+    const { incident: item, relatedIncidents } = data;
+    const engineer = user.role === 'engineer';
+
+    const myId = user.id || user._id;
+    const canAct = engineer && (!item.assignee || item.assignee._id === myId);
 
   return (
     <>
       <Link className="prompt" to="/">&lt; back to dashboard</Link>
       <div className="page-top">
-        <div><p className="eyebrow"><span>{item.severity}</span> / {item.service}</p><h1>{item.title}</h1><Sla incident={item} /></div>
+        <div>
+            <p className="eyebrow"><span>{item.severity}</span> / {item.service}</p>
+            <h1>{item.title}</h1>
+            <Sla incident={item} />
+            <p>Assignee: {item.assignee?.name || 'Unassigned'}</p>
+            {engineer && !item.assignee && item.status !== 'resolved' && (
+                <button className="quiet-button" disabled={busy}
+                onClick={() => send('assign', 'PATCH')}>Assign to me</button>
+            )}
+            </div>
         <span className={`tag ${item.status}`}>{item.status}</span>
       </div>
       {error && <p className="error">{error}</p>}
@@ -68,7 +81,7 @@ export default function IncidentPage({ user }) {
         </div>
 
         <div>
-          {engineer && item.status !== 'resolved' && (
+          {canAct && item.status !== 'resolved' && (
             <section className="console-panel">
               <p className="eyebrow">Actions</p>
               {item.status === 'open' ? (
