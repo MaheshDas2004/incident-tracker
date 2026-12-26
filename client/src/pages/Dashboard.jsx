@@ -45,6 +45,7 @@ export default function Dashboard({ user }) {
   const [error, setError] = useState('');
   const [params] = useSearchParams();
   const [page, setPage] = useState(1);
+  const [servicePage, setServicePage] = useState(1);
   useEffect(() => { setPage(1); }, [params, query]);
 
   useEffect(() => {
@@ -62,12 +63,17 @@ export default function Dashboard({ user }) {
     ? Math.round(acknowledged.reduce((sum, i) => sum + (new Date(i.acknowledgedAt) - new Date(i.createdAt)), 0) / acknowledged.length / 60000)
     : null;
   const services = [...new Set(all.map(i => i.service))];
+  const servicePages = Math.max(1, Math.ceil(services.length / 5));
+  const currentServicePage = Math.min(servicePage, servicePages);
+  const shownServices = services.slice((currentServicePage - 1) * 5, currentServicePage * 5);
   const status = params.get('status');
   const severity = params.get('severity');
   const mine = params.get('mine') === '1';
+  const reported = params.get('reported') === '1';
   const userId = user?.id || user?._id;
   const shown = all.filter(i =>
-    (!mine || (i.assignee?._id || i.assignee) === userId) &&
+    (!mine || String(i.assignee?._id || i.assignee) === String(userId)) &&
+    (!reported || String(i.createdBy?._id || i.createdBy) === String(userId)) &&
     (!status || i.status === status) &&
     (!severity || i.severity === severity) &&
     `${i.title} ${i.service}`.toLowerCase().includes(query.toLowerCase()));
@@ -140,10 +146,19 @@ export default function Dashboard({ user }) {
           <section className="console-panel">
             <p className="eyebrow">Service health</p>
             {!services.length && <p>No services yet.</p>}
-            {services.map(s => {
+            {shownServices.map(s => {
               const n = active.filter(i => i.service === s).length;
               return <p key={s} className="tile-head">{s}<span className={`tag ${n ? 'open' : 'resolved'}`}>{n ? `${n} active` : 'ok'}</span></p>;
             })}
+            {services.length > 5 && (
+              <div className="pm-actions">
+                <button className="quiet-button" disabled={currentServicePage === 1}
+                  onClick={() => setServicePage(currentServicePage - 1)}>Prev</button>
+                <span>{currentServicePage} / {servicePages}</span>
+                <button className="quiet-button" disabled={currentServicePage === servicePages}
+                  onClick={() => setServicePage(currentServicePage + 1)}>Next</button>
+              </div>
+            )}
           </section>
           <section className="console-panel">
             <p className="eyebrow">Severity</p>

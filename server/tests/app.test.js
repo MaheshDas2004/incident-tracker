@@ -99,7 +99,7 @@ describe('incident tracker API', () => {
     });
 
     test('creates an incident for an authenticated reporter', async () => {
-        await register(reporterAgent, 'create');
+        const { credentials } = await register(reporterAgent, 'create');
         const response = await createIncident(reporterAgent, { createdBy: 'attacker-controlled' });
 
         expect(response.status).toBe(201);
@@ -111,6 +111,12 @@ describe('incident tracker API', () => {
         });
         expect(response.body.createdBy).toBeTruthy();
         expect(response.body.createdBy).not.toBe('attacker-controlled');
+
+        const details = await reporterAgent.get(`/api/incidents/${response.body._id}`);
+        expect(details.body.incident.timeline[0]).toMatchObject({
+            message: 'Reported incident',
+            author: { name: credentials.name }
+        });
     });
 
     test('rejects an invalid incident severity', async () => {
@@ -140,7 +146,7 @@ describe('incident tracker API', () => {
         expect((await Incident.findById(incident.body._id)).status).toBe('open');
     });
 
-    test('sets acknowledgedAt when an engineer starts investigating', async () => {
+    test('assigns the engineer and records ownership when they start investigating directly', async () => {
         const { credentials } = await register(reporterAgent, 'engineer-acknowledges');
         await User.updateOne({ email: credentials.email }, { role: 'engineer' });
         await reporterAgent.post('/api/auth/login').send(credentials);
@@ -153,7 +159,13 @@ describe('incident tracker API', () => {
         expect(response.status).toBe(200);
         expect(response.body.acknowledgedAt).toBeTruthy();
         expect(new Date(response.body.acknowledgedAt).getTime()).not.toBe(forgedAcknowledgement.getTime());
-        expect((await Incident.findById(incident.body._id)).acknowledgedAt).toBeTruthy();
+        expect(response.body.assignee).toBeTruthy();
+        expect(response.body.timeline.map(entry => entry.message)).toContain('Took ownership');
+
+        const saved = await Incident.findById(incident.body._id);
+        expect(saved.acknowledgedAt).toBeTruthy();
+        expect(saved.assignee.toString()).toBe(response.body.assignee);
+        expect(saved.timeline.map(entry => entry.message)).toContain('Took ownership');
     });
 
     test('returns resolved past fixes for the same service, excluding the incident itself', async () => {

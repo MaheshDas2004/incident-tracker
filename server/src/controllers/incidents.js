@@ -30,7 +30,8 @@ exports.create = async (req, res) => {
         service,
         description,
         severity: body.severity,
-        createdBy: req.user.id
+        createdBy: req.user.id,
+        timeline: [{ message: 'Reported incident', author: req.user.id }]
     });
     res.status(201).json(incident);
 };
@@ -121,8 +122,11 @@ exports.updateStatus = async (req, res) => {
     }
 
     incident.status = status;
-    if (!incident.assignee) incident.assignee = req.user.id;
-        if (status === 'investigating' && !incident.acknowledgedAt) incident.acknowledgedAt = new Date();
+    if (!incident.assignee) {
+        incident.assignee = req.user.id;
+        incident.timeline.push({ message: 'Took ownership', author: req.user.id });
+    }
+    if (status === 'investigating' && !incident.acknowledgedAt) incident.acknowledgedAt = new Date();
     if (status === 'resolved') {
         incident.resolution = resolution;
         incident.resolvedAt = new Date();

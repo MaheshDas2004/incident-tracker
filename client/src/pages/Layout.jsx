@@ -4,7 +4,13 @@ export default function Layout({ user, onLogout }) {
   const { pathname, search } = useLocation();
   const groups = [
     ['OVERVIEW', [['/', '~/dashboard'], ['/incidents/new', '+ new-incident']]],
-    ...(user.role === 'engineer' ? [['ASSIGNED', [['/?mine=1', 'my-incidents']]]] : []),
+    ...(user.role === 'engineer' ? [['ASSIGNED', [
+      ['/?mine=1', 'my-incidents'],
+      ['/?mine=1&status=open', 'open'],
+      ['/?mine=1&status=investigating', 'investigating'],
+      ['/?mine=1&status=resolved', 'resolved']
+    ]]] : []),
+    ['REPORTED', [['/?reported=1', 'my-reported-incidents']]],
     ['BY STATUS', ['open', 'investigating', 'resolved'].map(s => [`/?status=${s}`, s])],
     ['BY SEVERITY', ['P1', 'P2', 'P3', 'P4'].map(s => [`/?severity=${s}`, s])]
   ];
@@ -24,7 +30,11 @@ export default function Layout({ user, onLogout }) {
               <summary>{title}</summary>
               {links.map(([to, label]) => (
                 <Link key={to} to={to}
-                  className={to === '/?mine=1' ? (pathname === '/' && new URLSearchParams(search).get('mine') === '1' ? 'active' : '') : pathname + search === to ? 'active' : ''}>
+                  className={to === '/?mine=1'
+                    ? (pathname === '/' && new URLSearchParams(search).get('mine') === '1' ? 'active' : '')
+                    : to === '/?reported=1'
+                      ? (pathname === '/' && new URLSearchParams(search).get('reported') === '1' ? 'active' : '')
+                      : pathname + search === to ? 'active' : ''}>
                   {label}
                 </Link>
               ))}

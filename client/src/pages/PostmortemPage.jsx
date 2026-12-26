@@ -23,13 +23,21 @@ export default function PostmortemPage({ user }) {
 
   if (!item) return <p className="empty-state">{message || 'Loading...'}</p>;
 
+  const myId = user.id || user._id;
+  const assigneeId = item.assignee?._id || item.assignee;
+  const canEdit = user.role === 'engineer' && item.status === 'resolved' &&
+    assigneeId?.toString() === myId?.toString();
+
   return (
     <div className="pm-page">
       <Link className="prompt" to={`/incidents/${id}`}>&lt; back to incident</Link>
       <h1>{item.title}</h1>
       {message && <p className="prompt">{message}</p>}
       {item.status === 'resolved'
-        ? <Postmortem key={item._id} item={item} canEdit={user.role === 'engineer'} onSave={save} />
+        ? <>
+          {!canEdit && <p className="prompt">Only the engineer assigned to this incident can edit postmortem notes.</p>}
+          <Postmortem key={item._id} item={item} canEdit={canEdit} onSave={save} />
+        </>
         : <p>Resolve the incident first.</p>}
     </div>
   );
