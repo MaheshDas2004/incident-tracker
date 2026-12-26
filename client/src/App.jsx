@@ -34,7 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login onLogin={loadUser} />} />
         <Route element={user ? <Layout user={user} onLogout={logout} /> : <Navigate to="/login" />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Dashboard user={user} />} />
           <Route path="/incidents/new" element={<NewIncident />} />
           <Route path="/incidents/:id" element={<IncidentPage user={user} />} />
           <Route path="/incidents/:id/postmortem" element={<PostmortemPage user={user} />} />

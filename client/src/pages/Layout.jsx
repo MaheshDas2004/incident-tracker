@@ -1,13 +1,14 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
-const groups = [
-  ['OVERVIEW', [['/', '~/dashboard'], ['/incidents/new', '+ new-incident']]],
-  ['BY STATUS', ['open', 'investigating', 'resolved'].map(s => [`/?status=${s}`, s])],
-  ['BY SEVERITY', ['P1', 'P2', 'P3', 'P4'].map(s => [`/?severity=${s}`, s])]
-];
-
 export default function Layout({ user, onLogout }) {
   const { pathname, search } = useLocation();
+  const groups = [
+    ['OVERVIEW', [['/', '~/dashboard'], ['/incidents/new', '+ new-incident']]],
+    ...(user.role === 'engineer' ? [['ASSIGNED', [['/?mine=1', 'my-incidents']]]] : []),
+    ['BY STATUS', ['open', 'investigating', 'resolved'].map(s => [`/?status=${s}`, s])],
+    ['BY SEVERITY', ['P1', 'P2', 'P3', 'P4'].map(s => [`/?severity=${s}`, s])]
+  ];
+
   return (
     <>
       <header className="topbar">
@@ -22,7 +23,10 @@ export default function Layout({ user, onLogout }) {
             <details key={title} open>
               <summary>{title}</summary>
               {links.map(([to, label]) => (
-                <Link key={to} to={to} className={pathname + search === to ? 'active' : ''}>{label}</Link>
+                <Link key={to} to={to}
+                  className={to === '/?mine=1' ? (pathname === '/' && new URLSearchParams(search).get('mine') === '1' ? 'active' : '') : pathname + search === to ? 'active' : ''}>
+                  {label}
+                </Link>
               ))}
             </details>
           ))}

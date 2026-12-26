@@ -39,7 +39,7 @@ function Chart({ title, values, color }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ user }) {
   const [items, setItems] = useState(null);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -64,7 +64,10 @@ export default function Dashboard() {
   const services = [...new Set(all.map(i => i.service))];
   const status = params.get('status');
   const severity = params.get('severity');
+  const mine = params.get('mine') === '1';
+  const userId = user?.id || user?._id;
   const shown = all.filter(i =>
+    (!mine || (i.assignee?._id || i.assignee) === userId) &&
     (!status || i.status === status) &&
     (!severity || i.severity === severity) &&
     `${i.title} ${i.service}`.toLowerCase().includes(query.toLowerCase()));
