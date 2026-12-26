@@ -67,6 +67,9 @@ export default function IncidentPage({ user }) {
             <p className="eyebrow">Description</p><p>{item.description}</p>
             {item.resolution && <p><span className="prompt">fix:</span> {item.resolution}</p>}
           </section>
+                  {item.status === 'resolved' && (
+            <p><Link className="primary" to={`/incidents/${item._id}/postmortem`}>Open postmortem →</Link></p>
+          )}
           <section className="console-panel">
             <p className="eyebrow">Timeline</p>
             {item.timeline.map(t => (

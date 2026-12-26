@@ -147,3 +147,21 @@ exports.assign = async (req, res) => {
   notify(req.params.id);
   res.json(incident);
 };
+
+exports.savePostmortem = async (req, res) => {
+  if (req.user.role !== 'engineer') return res.status(403).json({ message: 'Engineers only' });
+  if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid incident ID' });
+
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) return res.status(404).json({ message: 'Incident not found' });
+  if (incident.status !== 'resolved') return res.status(400).json({ message: 'Resolve the incident first' });
+
+  const { impact, cause, actions } = req.body || {};
+  if (![impact, cause, actions].every(v => typeof v === 'string')) {
+    return res.status(400).json({ message: 'Invalid postmortem' });
+  }
+  incident.postmortem = { impact, cause, actions };
+  await incident.save();
+  notify(req.params.id);
+  res.json(incident);
+};
