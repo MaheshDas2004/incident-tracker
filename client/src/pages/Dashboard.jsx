@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { api } from '../api';
+import Sla from '../Sla';
 
 function perDay(list, field) {
   return [...Array(7)].map((_, n) => {
@@ -99,7 +100,9 @@ export default function Dashboard() {
           {shown.map(i => (
             <Link key={i._id} className="table-row" to={`/incidents/${i._id}`}>
               <span className="severity-label">{i.severity}</span>
-              <span><b>{i.title}</b><br /><small className="prompt">/{i.service}</small></span>
+              <span><b>{i.title}</b><br /><small className="prompt">/{i.service}</small>{' '}
+              <Sla incident={i} />
+              </span>
               <span className={`tag ${i.status}`}>{i.status}</span>
               <time>{new Date(i.createdAt).toLocaleDateString()}</time>
             </Link>

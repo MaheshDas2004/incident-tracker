@@ -277,3 +277,5 @@ select { color-scheme: dark; }
   .split .table-row { grid-template-columns: 40px 1fr auto; }
   .split time, .crumb { display: none; }
 }
+.sla { color: var(--mint); font-family: 'DM Mono', monospace; }
+.sla.late { color: var(--red); }

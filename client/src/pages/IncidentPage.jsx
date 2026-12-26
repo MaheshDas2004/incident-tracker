@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { io } from 'socket.io-client';
+import Sla from '../Sla';
 
 export default function IncidentPage({ user }) {
   const { id } = useParams();
@@ -42,7 +43,7 @@ export default function IncidentPage({ user }) {
     <>
       <Link className="prompt" to="/">&lt; back to dashboard</Link>
       <div className="page-top">
-        <div><p className="eyebrow"><span>{item.severity}</span> / {item.service}</p><h1>{item.title}</h1></div>
+        <div><p className="eyebrow"><span>{item.severity}</span> / {item.service}</p><h1>{item.title}</h1><Sla incident={item} /></div>
         <span className={`tag ${item.status}`}>{item.status}</span>
       </div>
       {error && <p className="error">{error}</p>}
