@@ -47,3 +47,8 @@ check and ran the tests: 8/8 passed.
 **What I verified:** Reviewed the code and ran it. Logged in as reporter and engineer, created incidents, added comments, updated status, and logged out. Verified that the engineer-only features were only accessible to engineers.
 **Outcome:** Dashboard and engineer-only features working.
 ![alt text](image-7.png)
+
+## 7. Code0 workflow testing
+**What Code0 tested:** Reporter and engineer incident creation, incident lifecycle and authorization, postmortem access and persistence, new-incident form behavior, Service health pagination, seed script behavior, logout, and API status/severity filters.
+
+**Reported result:** Those completed checks passed. Browser checks for reported/assigned dashboard filters, dashboard empty states, and postmortem report generation were not completed. One focused Jest run was blocked by a MongoDB client metadata error; direct Supertest checks against a disposable database passed. A later focused API test run also passed (10/10).
