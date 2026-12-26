@@ -6,28 +6,42 @@ const rise = {
   hidden: { opacity: 0, y: 16 },
   show: { opacity: 1, y: 0 }
 };
-const responseSnippet = 'await incidents.resolve("INC-08F2A1");';
+const responseSnippets = [
+  {
+    code: 'await incidents.resolve("INC-08F2A1");',
+    result: 'Awaiting engineer confirmation'
+  },
+  {
+    code: 'await incidents.comment("INC-08F2A1", "Mitigation deployed");',
+    result: 'Timeline updated successfully'
+  }
+];
 
 function DemoCard() {
-  const [typedCode, setTypedCode] = useState('');
+  const [demo, setDemo] = useState({ code: '', result: responseSnippets[0].result });
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (shouldReduceMotion) return undefined;
 
-    let index = 0;
+    let snippetIndex = 0;
+    let characterIndex = 0;
     let typingTimer;
     let pauseTimer;
 
     function typeSnippet() {
-      index = 0;
-      setTypedCode('');
+      const snippet = responseSnippets[snippetIndex];
+      characterIndex = 0;
       typingTimer = window.setInterval(() => {
-        index += 1;
-        setTypedCode(responseSnippet.slice(0, index));
-        if (index === responseSnippet.length) {
+        characterIndex += 1;
+        setDemo({ code: snippet.code.slice(0, characterIndex), result: snippet.result });
+        if (characterIndex === snippet.code.length) {
           window.clearInterval(typingTimer);
-          pauseTimer = window.setTimeout(typeSnippet, 1800);
+          pauseTimer = window.setTimeout(() => {
+            snippetIndex = (snippetIndex + 1) % responseSnippets.length;
+            setDemo({ code: '', result: responseSnippets[snippetIndex].result });
+            typeSnippet();
+          }, 1800);
         }
       }, 48);
     }
@@ -46,14 +60,14 @@ function DemoCard() {
       <p className="demo-service"><span className="prompt">/</span> payments-api</p>
       <div className="demo-timeline">
         <span className="timeline-node complete" />
-        <span className="timeline-line" />
+        {/* <span className="timeline-line" /> */}
         <span className="timeline-node active" />
-        <div><b>Investigating</b><small>Engineering team assigned · just now</small></div>
+        <div><b>Investigating</b><small>Engineering team assigned just now</small></div>
       </div>
       <div className="demo-terminal" aria-label="Animated example response command">
         <div className="terminal-topline"><span>RESPONSE TERMINAL</span><span>PREVIEW</span></div>
-        <div className="terminal-command"><span className="prompt">$</span><code>{shouldReduceMotion ? responseSnippet : typedCode}</code><span className="terminal-cursor" aria-hidden="true" /></div>
-        <div className="terminal-output"><span>↳</span> Awaiting engineer confirmation</div>
+        <div className="terminal-command"><span className="prompt">$</span><code>{shouldReduceMotion ? responseSnippets[0].code : demo.code}</code><span className="terminal-cursor" aria-hidden="true" /></div>
+        <div className="terminal-output"><span>↳</span> {shouldReduceMotion ? responseSnippets[0].result : demo.result}</div>
       </div>
       <div className="demo-foot"><i /> RESPONSE TEAM ACTIVE <span>●●●</span></div>
     </motion.div>

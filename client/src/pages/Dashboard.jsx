@@ -1,190 +1,137 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, animate } from 'motion/react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { api } from '../api';
 
-const levels = ['P1', 'P2', 'P3', 'P4'];
-const colors = { P1: '#ff5d73', P2: '#ffb547', P3: '#35d0ff', P4: '#8b7bff' };
-const blank = { title: '', service: '', description: '', severity: 'P3' };
-
-function Count({ value }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const run = animate(0, value, { duration: 1, onUpdate: v => setN(Math.round(v)) });
-    return () => run.stop();
-  }, [value]);
-  return n;
+function perDay(list, field) {
+  return [...Array(7)].map((_, n) => {
+    const day = new Date();
+    day.setDate(day.getDate() - (6 - n));
+    return list.filter(i => i[field] && new Date(i[field]).toDateString() === day.toDateString()).length;
+  });
 }
 
-export default function Dashboard({ user, onLogout }) {
+function Chart({ title, values, color }) {
+  const max = Math.max(...values, 1);
+  const line = values.map((v, n) => `${n ? 'L' : 'M'}${n * 50},${100 - (v / max) * 90}`).join(' ');
+  return (
+    <div className="tile">
+      <div className="tile-head">{title}<b style={{ color }}>{values.reduce((a, b) => a + b, 0)}</b></div>
+      <svg viewBox="0 0 300 104" role="img" aria-label={`${title}: ${values.join(', ')}`}>
+        {[10, 40, 70, 100].map(y => <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="#263238" />)}
+        <path d={`${line} L300,100 L0,100 Z`} fill={color} opacity="0.12" />
+        <motion.path d={line} fill="none" stroke={color} strokeWidth="2.5"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1 }} />
+      </svg>
+      <small>last 7 days</small>
+    </div>
+  );
+}
+
+export default function Dashboard() {
   const [items, setItems] = useState(null);
-  const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState(null);
-  const [form, setForm] = useState(null);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [params] = useSearchParams();
 
-  const load = () => api('/incidents').then(setItems)
-    .catch(e => { setError(e.message); setItems([]); });
-  useEffect(() => { load(); }, []);
-
-  async function create(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    try {
-      await api('/incidents', { method: 'POST', body: form });
-      setForm(null);
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
+  useEffect(() => {
+    api('/incidents').then(setItems).catch(e => { setError(e.message); setItems([]); });
+  }, []);
 
   const all = items || [];
-  const count = s => all.filter(i => i.status === s).length;
+  const active = all.filter(i => i.status !== 'resolved');
+  const done = all.filter(i => i.resolvedAt);
+  const avg = done.length
+    ? Math.round(done.reduce((s, i) => s + (new Date(i.resolvedAt) - new Date(i.createdAt)), 0) / done.length / 60000)
+    : null;
+  const services = [...new Set(all.map(i => i.service))];
+  const status = params.get('status');
+  const severity = params.get('severity');
   const shown = all.filter(i =>
-    (filter === 'all' || i.status === filter) &&
-    `${i.title} ${i.service}`.toLowerCase().includes(search.toLowerCase()));
-  const change = e => setForm({ ...form, [e.target.name]: e.target.value });
+    (!status || i.status === status) &&
+    (!severity || i.severity === severity) &&
+    `${i.title} ${i.service}`.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <main className="wrap">
-      <header className="nav">
-        <a className="logo" href="/" aria-label="Incident Tracker home">
-          <span className="brand-mark">&gt;_</span>
-          <span>incident<span className="brand-dim">.tracker</span></span>
-        </a>
-        <div className="nav-meta">
-          <span className="system-state"><i /> All systems operational</span>
-          <span className="user-chip"><span className="prompt">&gt;</span> {user.name} <span className="brand-dim">/{user.role}</span></span>
-          <button className="quiet-button" onClick={onLogout}>Sign out</button>
-        </div>
-      </header>
-
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow"><span>01</span> / operations</p>
-          <h1>Incident console</h1>
-          <p className="heading-copy">Monitor active events and keep your services healthy.</p>
-        </div>
-        <div className="live-indicator"><i /> LIVE FEED</div>
-      </section>
-
-      <div className="stats">
-        {[['Total', all.length, '#8b7bff'], ['Open', count('open'), '#ff5d73'],
-          ['Investigating', count('investigating'), '#ffb547'], ['Resolved', count('resolved'), '#3ee6a0']]
-          .map(([label, value, color], i) => (
-            <motion.div key={label} className="stat" style={{ '--c': color }}
-              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.07, duration: 0.35 }} whileHover={{ y: -3 }}>
-              <span className="stat-label"><i />{label}</span>
-              <strong><Count value={value} /></strong>
-              <span className="stat-foot">INCIDENTS</span>
-            </motion.div>
-          ))}
+    <>
+      <div className="page-top">
+        <h1>Operations Overview</h1>
+        <Link className="primary" to="/incidents/new">+ Create incident</Link>
       </div>
 
-      <section className="console-panel severity-panel">
-        <div className="section-title"><h2>Severity distribution</h2><span>BY PRIORITY</span></div>
-        <div className="severity-grid">
-          {levels.map(l => {
-            const n = all.filter(i => i.severity === l).length;
-            return (
-              <div key={l} className="meter">
-                <div className="meter-label"><b style={{ color: colors[l] }}>{l}</b><span>{n}</span></div>
-                <div className="track">
-                  <motion.div className="bar" style={{ background: colors[l] }}
-                    initial={{ width: 0 }} animate={{ width: `${all.length ? n / all.length * 100 : 0}%` }}
-                    transition={{ duration: 0.55, ease: 'easeOut' }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <div className="console-panel quick">
+        <b>Quick actions:</b>
+        <Link to="/incidents/new">+ Report incident</Link>
+        <Link to="/?severity=P1">! View P1</Link>
+        <Link to="/?status=investigating">~ In progress</Link>
+        <Link to="/?status=resolved">✓ Past fixes</Link>
+      </div>
 
-      <section className="console-panel incidents-panel">
-        <div className="section-title incident-heading">
-          <div><h2>Incident stream</h2><span className="stream-count">{shown.length.toString().padStart(2, '0')} RECORDS</span></div>
-          <motion.button className="primary" whileTap={{ scale: 0.97 }}
-            onClick={() => { setForm(blank); setError(''); }}><span>+</span> New incident</motion.button>
+      {error && <p className="error">{error}</p>}
+
+      <section className="console-panel">
+        <div className="tile-head">
+          <h2>production</h2>
+          <span className={`tag ${active.length ? 'open' : 'resolved'}`}>
+            {!items ? 'loading' : active.length ? `${active.length} active` : 'clear'}
+          </span>
         </div>
-        <div className="tools">
-          <label className="search-box">
-            <span aria-hidden="true">⌕</span>
-            <input aria-label="Search incidents" placeholder="Search incidents or services..." value={search} onChange={e => setSearch(e.target.value)} />
-            <kbd>/</kbd>
-          </label>
-          <div className="filter-tabs" aria-label="Filter by status">
-            {['all', 'open', 'investigating', 'resolved'].map(f => (
-              <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f}
-                onClick={() => setFilter(f)}>{f}</button>
-            ))}
+        <div className="tiles">
+          <div className="tile">
+            <div className="tile-head">Summary</div>
+            <p>Total: <b>{all.length}</b></p>
+            <p>Services: <b>{services.length}</b></p>
+            <p>Resolved: <b>{done.length}</b></p>
+            <p>Avg fix time: <b>{avg === null ? '--' : `${avg} min`}</b></p>
           </div>
+          <Chart title="Reported" values={perDay(all, 'createdAt')} color="#ff777d" />
+          <Chart title="Resolved" values={perDay(done, 'resolvedAt')} color="#65d6ad" />
         </div>
-
-        {error && !form && <p className="error" role="alert">{error}</p>}
-        {!items && <p className="empty-state"><span className="prompt">&gt;_</span> Loading incident feed...</p>}
-        {items && !shown.length && <p className="empty-state"><span className="prompt">&gt;_</span> No incidents match this query.</p>}
-
-        <motion.div layout className="grid">
-          <AnimatePresence mode="popLayout">
-            {shown.map((i, index) => (
-              <motion.article layout key={i._id} className="item" style={{ '--c': colors[i.severity] }}
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, delay: Math.min(index * 0.025, 0.2) }}
-                exit={{ opacity: 0, y: -6 }} whileHover={{ y: -2 }}
-                tabIndex={0} role="button" aria-expanded={openId === i._id}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setOpenId(openId === i._id ? null : i._id); }}
-                onClick={() => setOpenId(openId === i._id ? null : i._id)}>
-                <div className="item-topline">
-                  <span className="record-id">INC-{i._id.slice(-6).toUpperCase()}</span>
-                  <span className={`tag ${i.status}`}><i />{i.status}</span>
-                </div>
-                <h3>{i.title}</h3>
-                <p className="item-description">{i.description}</p>
-                <div className="item-footer">
-                  <span className="service-label"><span className="prompt">/</span> {i.service}</span>
-                  <span className="severity-label" style={{ '--c': colors[i.severity] }}>{i.severity}</span>
-                  <time>{new Date(i.createdAt).toLocaleString()}</time>
-                </div>
-                {openId === i._id && (
-                  <motion.div className="item-expanded" initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                    <span className="prompt">&gt;_</span> Incident details expanded
-                  </motion.div>
-                )}
-              </motion.article>
-            ))}
-          </AnimatePresence>
-        </motion.div>
       </section>
 
-      <AnimatePresence>
-        {form && (
-          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.form className="card" onSubmit={create}
-              initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }}>
-              <p className="eyebrow"><span>NEW RECORD</span> / incident intake</p>
-              <h2>Report an incident</h2>
-              <label>Incident title<input name="title" placeholder="e.g. Elevated API latency" value={form.title} onChange={change} required /></label>
-              <label>Service<input name="service" placeholder="e.g. payments-api" value={form.service} onChange={change} required /></label>
-              <label>What happened?<textarea name="description" placeholder="Describe the impact and symptoms..." rows="4" value={form.description} onChange={change} required /></label>
-              <label>Severity<select name="severity" value={form.severity} onChange={change}>
-                {levels.map(l => <option key={l}>{l}</option>)}
-              </select></label>
-              {error && <p className="error" role="alert">{error}</p>}
-              <div className="form-actions">
-                <button type="button" className="quiet-button" onClick={() => setForm(null)}>Cancel</button>
-                <button className="primary" disabled={saving}>{saving ? 'Creating record...' : 'Create incident'}</button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </main>
+      <div className="split">
+        <section className="console-panel">
+          <div className="toolbar">
+            <input aria-label="Search" placeholder="grep title or service..." value={query} onChange={e => setQuery(e.target.value)} />
+          </div>
+          {!items && <p className="empty-state">Loading...</p>}
+          {items && !shown.length && <p className="empty-state">No incidents found.</p>}
+          {shown.map(i => (
+            <Link key={i._id} className="table-row" to={`/incidents/${i._id}`}>
+              <span className="severity-label">{i.severity}</span>
+              <span><b>{i.title}</b><br /><small className="prompt">/{i.service}</small></span>
+              <span className={`tag ${i.status}`}>{i.status}</span>
+              <time>{new Date(i.createdAt).toLocaleDateString()}</time>
+            </Link>
+          ))}
+        </section>
+
+        <div>
+          <section className="console-panel">
+            <p className="eyebrow">Service health</p>
+            {!services.length && <p>No services yet.</p>}
+            {services.map(s => {
+              const n = active.filter(i => i.service === s).length;
+              return <p key={s} className="tile-head">{s}<span className={`tag ${n ? 'open' : 'resolved'}`}>{n ? `${n} active` : 'ok'}</span></p>;
+            })}
+          </section>
+          <section className="console-panel">
+            <p className="eyebrow">Severity</p>
+            {['P1', 'P2', 'P3', 'P4'].map(l => {
+              const n = all.filter(i => i.severity === l).length;
+              return (
+                <div key={l}>
+                  <div className="meter-label"><b>{l}</b><span>{n}</span></div>
+                  <div className="track">
+                    <motion.div className="bar" style={{ background: '#65d6ad' }}
+                      initial={{ width: 0 }} animate={{ width: `${all.length ? (n / all.length) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </div>
+      </div>
+    </>
   );
 }
