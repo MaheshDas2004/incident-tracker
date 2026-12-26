@@ -119,6 +119,7 @@ exports.updateStatus = async (req, res) => {
 
     incident.status = status;
     if (!incident.assignee) incident.assignee = req.user.id;
+    if (status === 'investigating') incident.acknowledgedAt = new Date();
     if (status === 'resolved') {
         incident.resolution = resolution;
         incident.resolvedAt = new Date();

@@ -140,6 +140,22 @@ describe('incident tracker API', () => {
         expect((await Incident.findById(incident.body._id)).status).toBe('open');
     });
 
+    test('sets acknowledgedAt when an engineer starts investigating', async () => {
+        const { credentials } = await register(reporterAgent, 'engineer-acknowledges');
+        await User.updateOne({ email: credentials.email }, { role: 'engineer' });
+        await reporterAgent.post('/api/auth/login').send(credentials);
+        const incident = await createIncident(reporterAgent);
+        const forgedAcknowledgement = new Date('2000-01-01T00:00:00.000Z');
+
+        const response = await reporterAgent.patch(`/api/incidents/${incident.body._id}/status`)
+            .send({ status: 'investigating', acknowledgedAt: forgedAcknowledgement });
+
+        expect(response.status).toBe(200);
+        expect(response.body.acknowledgedAt).toBeTruthy();
+        expect(new Date(response.body.acknowledgedAt).getTime()).not.toBe(forgedAcknowledgement.getTime());
+        expect((await Incident.findById(incident.body._id)).acknowledgedAt).toBeTruthy();
+    });
+
     test('returns resolved past fixes for the same service, excluding the incident itself', async () => {
         await register(reporterAgent, 'past-fixes');
         const resolved = await Incident.create({

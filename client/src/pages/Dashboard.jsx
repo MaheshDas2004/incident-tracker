@@ -11,6 +11,16 @@ function perDay(list, field) {
     return list.filter(i => i[field] && new Date(i[field]).toDateString() === day.toDateString()).length;
   });
 }
+function formatMins(total) {
+  if (total === 0) return '<1m';
+  if (total === null) return '--';
+  const d = Math.floor(total / 1440);
+  const h = Math.floor((total % 1440) / 60);
+  const m = total % 60;
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m}m`;
+  return `${m}m`;
+}
 
 function Chart({ title, values, color }) {
   const max = Math.max(...values, 1);
@@ -44,6 +54,10 @@ export default function Dashboard() {
   const done = all.filter(i => i.resolvedAt);
   const avg = done.length
     ? Math.round(done.reduce((s, i) => s + (new Date(i.resolvedAt) - new Date(i.createdAt)), 0) / done.length / 60000)
+    : null;
+  const acknowledged = all.filter(i => i.acknowledgedAt);
+  const mtta = acknowledged.length
+    ? Math.round(acknowledged.reduce((sum, i) => sum + (new Date(i.acknowledgedAt) - new Date(i.createdAt)), 0) / acknowledged.length / 60000)
     : null;
   const services = [...new Set(all.map(i => i.service))];
   const status = params.get('status');
@@ -83,7 +97,8 @@ export default function Dashboard() {
             <p>Total: <b>{all.length}</b></p>
             <p>Services: <b>{services.length}</b></p>
             <p>Resolved: <b>{done.length}</b></p>
-            <p>Avg fix time: <b>{avg === null ? '--' : `${avg} min`}</b></p>
+            <p>MTTR: <b>{formatMins(avg)}</b></p>
+            <p>MTTA: <b>{formatMins(mtta)}</b></p>
           </div>
           <Chart title="Reported" values={perDay(all, 'createdAt')} color="#ff777d" />
           <Chart title="Resolved" values={perDay(done, 'resolvedAt')} color="#65d6ad" />

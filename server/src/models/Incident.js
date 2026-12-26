@@ -13,6 +13,7 @@ module.exports = model('Incident', new Schema({
     description: { type: String, required: true },
     severity: { type: String, enum: ['P1', 'P2', 'P3', 'P4'], required: true },
     status: { type: String, enum: ['open', 'investigating', 'resolved'], default: 'open' },
+    acknowledgedAt: Date,
     resolution: String,
     resolvedAt: Date,
     createdBy: userRef,
