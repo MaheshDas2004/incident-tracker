@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { io } from 'socket.io-client';
 
 export default function IncidentPage({ user }) {
   const { id } = useParams();
@@ -27,7 +28,12 @@ export default function IncidentPage({ user }) {
       setBusy(false);
     }
   }
-
+    useEffect(() => {
+    const socket = io('http://localhost:5000', { withCredentials: true });
+    socket.on('connect', () => socket.emit('join', id));
+    socket.on('changed', load);
+    return () => socket.disconnect();
+    }, [id]);
   if (!data) return <p className="empty-state">{error || 'Loading...'}</p>;
   const { incident: item, relatedIncidents } = data;
   const engineer = user.role === 'engineer';

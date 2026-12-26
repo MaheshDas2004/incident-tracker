@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Incident = require('../models/Incident');
 
+const { notify } = require('../socket');
+
 const statuses = ['open', 'investigating', 'resolved'];
 const severities = ['P1', 'P2', 'P3', 'P4'];
 
@@ -82,6 +84,7 @@ exports.addComment = async (req, res) => {
 
     incident.timeline.push({ message, author: req.user.id });
     await incident.save();
+    notify(req.params.id);
     res.status(201).json(incident);
 };
 
@@ -117,5 +120,6 @@ exports.updateStatus = async (req, res) => {
         incident.timeline.push({ message: resolution, author: req.user.id });
     }
     await incident.save();
+    notify(req.params.id);
     res.json(incident);
 };
