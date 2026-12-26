@@ -32,3 +32,18 @@ Jest and Supertest tests using a separate test DB.
 check and ran the tests: 8/8 passed.
 **Outcome:** Auth and incident workflows covered.
 ![alt text](image-4.png)
+
+## 5. MTTA and acknowledgement timestamp
+**Task:** Add optional acknowledgedAt and set it on the open-to-investigating transition, display average MTTA next to MTTR, and test acknowledgement timestamp persistence.
+**How Code0 helped:** Proposed a plan and generated the code and tests.
+**What I verified:** Reviewed the code and ran the tests: 8/8 passed.
+**Outcome:** MTTA and acknowledgement timestamp working.
+![alt text](image-6.png)
+
+
+## 6. Dashboard and engineer-only features
+**Task:** Create a dashboard with search, filters, and pagination, engineer-only "My incidents" filter, and engineer-only status updates.
+**How Code0 helped:** Proposed a plan and generated the dashboard and engineer-only features.
+**What I verified:** Reviewed the code and ran it. Logged in as reporter and engineer, created incidents, added comments, updated status, and logged out. Verified that the engineer-only features were only accessible to engineers.
+**Outcome:** Dashboard and engineer-only features working.
+![alt text](image-7.png)
