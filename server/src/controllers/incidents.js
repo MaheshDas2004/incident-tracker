@@ -97,7 +97,6 @@ exports.updateStatus = async (req, res) => {
         return res.status(400).json({ message: 'Invalid incident ID' });
     }
 
-    console.log(req.headers['content-type'], req.body, req.params.id);
     const { status } = req.body || {};
     const resolution = requiredText(req.body && req.body.resolution);
     if (!statuses.includes(status) || (status === 'resolved' && !resolution)) {
