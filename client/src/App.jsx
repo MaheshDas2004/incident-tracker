@@ -6,6 +6,7 @@ import Layout from './pages/Layout';
 import Dashboard from './pages/Dashboard';
 import NewIncident from './pages/NewIncident';
 import IncidentPage from './pages/IncidentPage';
+import PostmortemPage from './pages/PostmortemPage';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/incidents/new" element={<NewIncident />} />
           <Route path="/incidents/:id" element={<IncidentPage user={user} />} />
+          <Route path="/incidents/:id/postmortem" element={<PostmortemPage user={user} />} />
         </Route>
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

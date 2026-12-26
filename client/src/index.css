@@ -279,3 +279,18 @@ select { color-scheme: dark; }
 }
 .sla { color: var(--mint); font-family: 'DM Mono', monospace; }
 .sla.late { color: var(--red); }
+.report { white-space: pre-wrap; overflow-wrap: anywhere; font-family: 'DM Mono', monospace; }
+
+.pm { display: grid; gap: 16px; }
+.pm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pm-head h2 { margin: 0; font: 15px 'DM Mono', monospace; color: var(--mint); }
+.pm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.pm-stats div { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: #0b1114; }
+.pm-stats small { color: var(--muted); }
+.pm-stats b { font: 18px 'DM Mono', monospace; }
+.pm-field { display: grid; gap: 8px; font-size: 13px; }
+.pm-field i { color: var(--mint); font: normal 11px 'DM Mono', monospace; margin-right: 6px; }
+.pm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.pm-report { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.pm-report .pm-head { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.pm-report pre { margin: 0; padding: 14px; }

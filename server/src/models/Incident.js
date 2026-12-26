@@ -16,6 +16,7 @@ module.exports = model('Incident', new Schema({
     acknowledgedAt: Date,
     resolution: String,
     resolvedAt: Date,
+    postmortem: { impact: String, cause: String, actions: String },
     createdBy: userRef,
     assignee: { type: Schema.Types.ObjectId, ref: 'User' },
     timeline: [entry]
