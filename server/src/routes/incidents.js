@@ -10,4 +10,5 @@ router.post('/:id/comments', incidents.addComment);
 router.patch('/:id/status', incidents.updateStatus);
 router.patch('/:id/assign', incidents.assign);
 router.patch('/:id/postmortem', incidents.savePostmortem);
+router.patch('/:id/release', incidents.release);
 module.exports = router;
