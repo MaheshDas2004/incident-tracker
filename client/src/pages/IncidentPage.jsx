@@ -30,7 +30,7 @@ export default function IncidentPage({ user }) {
     }
   }
     useEffect(() => {
-    const socket = io('http://localhost:5000', { withCredentials: true });
+    const socket = io(import.meta.env.DEV ? 'http://localhost:5000' : '/', { withCredentials: true });
     socket.on('connect', () => socket.emit('join', id));
     socket.on('changed', load);
     return () => socket.disconnect();

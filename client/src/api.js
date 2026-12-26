@@ -1,4 +1,4 @@
-const BASE = 'http://localhost:5000/api';
+const BASE = import.meta.env.DEV ? 'http://localhost:5000/api' : '/api';
 
 export async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(BASE + path, {
