@@ -77,7 +77,7 @@ describe('incident tracker API', () => {
         expect(await User.findOne({ email: credentials.email })).not.toBeNull();
         await expect(reporterAgent.get('/api/auth/me')).resolves.toMatchObject({
             status: 200,
-            body: { role: 'reporter' }
+            body: { id: expect.any(String), name: credentials.name, role: 'reporter' }
         });
     });
 

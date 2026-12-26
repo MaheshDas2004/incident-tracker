@@ -54,7 +54,10 @@ exports.logout = (req, res) => {
     res.json({ message: 'Logged out' });
 };
 
-// Return the identity and role already verified from the session cookie.
-exports.me = (req, res) => {
-    res.json({ id: req.user.id, role: req.user.role });
+// Return the signed-in user's identity for the client after page refreshes.
+exports.me = async (req, res) => {
+    const user = await User.findById(req.user.id).select('name');
+    if (!user) return res.status(401).json({ message: 'Please log in' });
+
+    res.json({ id: req.user.id, name: user.name, role: req.user.role });
 };
