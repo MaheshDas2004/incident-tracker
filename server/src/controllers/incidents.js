@@ -62,7 +62,7 @@ exports.getById = async (req, res) => {
     const incident = await Incident.findById(req.params.id);
     if (!incident) return res.status(404).json({ message: 'Incident not found' });
     await incident.populate('assignee', 'name');
-
+        await incident.populate('timeline.author', 'name');
     const relatedIncidents = await Incident.find({
         service: incident.service,
         status: 'resolved',
@@ -116,10 +116,13 @@ exports.updateStatus = async (req, res) => {
     if (status !== nextStatus) {
         return res.status(400).json({ message: 'Invalid status transition' });
     }
+        if (status === 'resolved' && !incident.assignee) {
+        return res.status(403).json({ message: 'Assign the incident to yourself first' });
+    }
 
     incident.status = status;
     if (!incident.assignee) incident.assignee = req.user.id;
-    if (status === 'investigating') incident.acknowledgedAt = new Date();
+        if (status === 'investigating' && !incident.acknowledgedAt) incident.acknowledgedAt = new Date();
     if (status === 'resolved') {
         incident.resolution = resolution;
         incident.resolvedAt = new Date();
@@ -130,23 +133,26 @@ exports.updateStatus = async (req, res) => {
     res.json(incident);
 };
 
-exports.assign = async (req, res) => {
+async function changeOwner(req, res, condition, update, conflict) {
   if (req.user.role !== 'engineer') return res.status(403).json({ message: 'Engineers only' });
   if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid incident ID' });
 
-  const incident = await Incident.findById(req.params.id);
-  if (!incident) return res.status(404).json({ message: 'Incident not found' });
-  if (incident.status === 'resolved') return res.status(400).json({ message: 'Already resolved' });
-
-    if (incident.assignee) {
-    return res.status(409).json({ message: 'Incident already assigned' });
-  }
-  incident.assignee = req.user.id;
-  incident.timeline.push({ message: 'Took ownership', author: req.user.id });
-  await incident.save();
+  const incident = await Incident.findOneAndUpdate(
+    { _id: req.params.id, status: { $ne: 'resolved' }, ...condition },
+    update,
+    { returnDocument: 'after' }
+  );
+  if (!incident) return res.status(409).json({ message: conflict });
   notify(req.params.id);
   res.json(incident);
-};
+}
+
+exports.assign = (req, res) => changeOwner(req, res, { assignee: null },
+  { assignee: req.user.id, $push: { timeline: { message: 'Took ownership', author: req.user.id } } },
+  'Already assigned or resolved');
+exports.release = (req, res) => changeOwner(req, res, { assignee: req.user.id },
+  { status: 'open', $unset: { assignee: 1 }, $push: { timeline: { message: 'Released ownership', author: req.user.id } } },
+  'Only the assignee can release');
 
 exports.savePostmortem = async (req, res) => {
   if (req.user.role !== 'engineer') return res.status(403).json({ message: 'Engineers only' });
@@ -154,6 +160,9 @@ exports.savePostmortem = async (req, res) => {
 
   const incident = await Incident.findById(req.params.id);
   if (!incident) return res.status(404).json({ message: 'Incident not found' });
+  if (incident.assignee?.toString() !== req.user.id) {
+    return res.status(403).json({ message: 'Only the assignee can edit the postmortem' });
+  }
   if (incident.status !== 'resolved') return res.status(400).json({ message: 'Resolve the incident first' });
 
   const { impact, cause, actions } = req.body || {};

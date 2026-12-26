@@ -186,4 +186,31 @@ describe('incident tracker API', () => {
         expect(response.body.relatedIncidents.map(item => item._id)).not.toContain(current.body._id);
         expect(response.body.relatedIncidents.map(item => item._id)).not.toContain(unrelated._id.toString());
     });
+
+    test('enforces assignee-only actions', async () => {
+        async function engineer(agent, suffix) {
+            const { credentials } = await register(agent, suffix);
+            await User.updateOne({ email: credentials.email }, { role: 'engineer' });
+            await agent.post('/api/auth/login').send(credentials);
+        }
+        const other = request.agent(app);
+        await engineer(reporterAgent, 'owner');
+        await engineer(other, 'other');
+        const { body } = await createIncident(reporterAgent);
+        const url = `/api/incidents/${body._id}`;
+        const notes = { impact: 'a', cause: 'b', actions: 'c' };
+        const resolve = { status: 'resolved', resolution: 'Fixed' };
+
+        expect((await reporterAgent.patch(`${url}/assign`)).status).toBe(200);
+        expect((await other.patch(`${url}/assign`)).status).toBe(409);
+        expect((await other.patch(`${url}/status`).send({ status: 'investigating' })).status).toBe(403);
+        expect((await reporterAgent.patch(`${url}/status`).send({ status: 'investigating' })).status).toBe(200);
+        expect((await reporterAgent.patch(`${url}/release`)).status).toBe(200);
+        expect((await reporterAgent.patch(`${url}/status`).send(resolve)).status).toBe(400);
+        expect((await other.patch(`${url}/assign`)).status).toBe(200);
+        expect((await other.patch(`${url}/status`).send({ status: 'investigating' })).status).toBe(200);
+        expect((await other.patch(`${url}/status`).send(resolve)).status).toBe(200);
+        expect((await reporterAgent.patch(`${url}/postmortem`).send(notes)).status).toBe(403);
+        expect((await other.patch(`${url}/postmortem`).send(notes)).status).toBe(200);
+    }, 20000);
 });

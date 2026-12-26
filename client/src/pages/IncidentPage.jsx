@@ -41,8 +41,9 @@ export default function IncidentPage({ user }) {
     const engineer = user.role === 'engineer';
 
     const myId = user.id || user._id;
-    const canAct = engineer && (!item.assignee || item.assignee._id === myId);
-
+        const canAct = engineer && (item.assignee
+      ? item.assignee._id === myId
+      : item.status === 'open');
   return (
     <>
       <Link className="prompt" to="/">&lt; back to dashboard</Link>
@@ -55,6 +56,10 @@ export default function IncidentPage({ user }) {
             {engineer && !item.assignee && item.status !== 'resolved' && (
                 <button className="quiet-button" disabled={busy}
                 onClick={() => send('assign', 'PATCH')}>Assign to me</button>
+            )}
+                        {item.assignee?._id === myId && item.status !== 'resolved' && (
+                <button className="quiet-button" disabled={busy}
+                onClick={() => send('release', 'PATCH')}>Release</button>
             )}
             </div>
         <span className={`tag ${item.status}`}>{item.status}</span>
@@ -73,7 +78,7 @@ export default function IncidentPage({ user }) {
           <section className="console-panel">
             <p className="eyebrow">Timeline</p>
             {item.timeline.map(t => (
-              <p key={t._id}><span className="prompt">&gt;</span> {t.message}<br />
+            <p key={t._id}><span className="prompt">&gt;</span> <b>{t.author?.name || 'Unknown'}</b>: {t.message}<br />
                 <small>{new Date(t.createdAt).toLocaleString()}</small></p>
             ))}
             <form className="field" onSubmit={e => { e.preventDefault(); send('comments', 'POST', { message: text }); }}>

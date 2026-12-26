@@ -44,6 +44,8 @@ export default function Dashboard() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [params] = useSearchParams();
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [params, query]);
 
   useEffect(() => {
     api('/incidents').then(setItems).catch(e => { setError(e.message); setItems([]); });
@@ -67,6 +69,8 @@ export default function Dashboard() {
     (!severity || i.severity === severity) &&
     `${i.title} ${i.service}`.toLowerCase().includes(query.toLowerCase()));
 
+    const pages = Math.max(1, Math.ceil(shown.length / 4));
+    const current = Math.min(page, pages);
   return (
     <>
       <div className="page-top">
@@ -112,7 +116,7 @@ export default function Dashboard() {
           </div>
           {!items && <p className="empty-state">Loading...</p>}
           {items && !shown.length && <p className="empty-state">No incidents found.</p>}
-          {shown.map(i => (
+          {shown.slice((current - 1) * 4, current * 4).map(i => (
             <Link key={i._id} className="table-row" to={`/incidents/${i._id}`}>
               <span className="severity-label">{i.severity}</span>
               <span><b>{i.title}</b><br /><small className="prompt">/{i.service}</small>{' '}
@@ -122,6 +126,11 @@ export default function Dashboard() {
               <time>{new Date(i.createdAt).toLocaleDateString()}</time>
             </Link>
           ))}
+                    <div className="pm-actions">
+            <button className="quiet-button" disabled={current === 1} onClick={() => setPage(current - 1)}>Prev</button>
+            <span>{current} / {pages}</span>
+            <button className="quiet-button" disabled={current === pages} onClick={() => setPage(current + 1)}>Next</button>
+          </div>
         </section>
 
         <div>
