@@ -6,35 +6,30 @@ resolved, and reuse past fixes.
 
 ## Roles
 - reporter: create incidents, comment
-- engineer: also change status and add resolution
+- engineer: also assign to self, change status
+  and resolve
 
-## Status flow
-open -> investigating -> resolved
+## Rules of the workflow
+- open -> investigating -> resolved
+- Starting investigation assigns the engineer
+- Only the assignee can change an assigned
+  incident's status
 
-## Features
-JWT login, incidents, timeline, past fixes by
-service, live updates (Socket.io), postmortem report
+## Done
+- Cookie auth (JWT in httpOnly cookie)
+- Incident APIs, timeline, past fixes by service
+- React dashboard, new incident and detail pages
+- Live incident updates (Socket.io)
+- SLA timer, assignee
+- Jest and Supertest tests
+
+## Next
+MTTA, then postmortem report
 
 ## Structure
 - client/: React + Vite
 - server/: Node, Express, Mongoose (CommonJS)
 
-## Done so far
-- Server setup and MongoDB connection
-- User and Incident models
-- Register and login
-- Incident APIs (create, list, details, comments,
-  status updates, past fixes)
-- Cookie authentication (JWT in httpOnly cookie)
-
-## Auth
-JWT is stored in an httpOnly cookie. The API provides login,
-registration, logout, and current-user endpoints.
-
-## Next
-React screens: login, incident list, new incident,
-incident details
-
-## Rules
+## Coding rules
 Keep code simple. Validate input. Do not read
 or change .env.
